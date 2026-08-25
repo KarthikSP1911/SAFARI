@@ -1,0 +1,13 @@
+# ml-service (Python)
+ml-service/**/__pycache__/
+ml-service/**/*.pyc
+ml-service/.venv/
+ml-service/venv/
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db

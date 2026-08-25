@@ -1,0 +1,15 @@
+
+spring.application.name=CabManagementSystem
+server.port=8888
+server.servlet.context-path=/api/v1
+
+# PostgreSQL Database Configuration - fill in your own instance credentials
+spring.datasource.url=jdbc:postgresql://<host>/<database>?sslmode=require&channel_binding=require
+spring.datasource.driver-class-name=org.postgresql.Driver
+spring.datasource.username=<username>
+spring.datasource.password=<password>
+
+# JPA / ORM Properties
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect

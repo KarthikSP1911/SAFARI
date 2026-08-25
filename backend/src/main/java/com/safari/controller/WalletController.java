@@ -1,0 +1,127 @@
+package com.safari.controller;
+
+import com.safari.entity.Users;
+import com.safari.exceptions.UsersException;
+import com.safari.service.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+import com.safari.entity.Wallet;
+import com.safari.exceptions.WalletException;
+import com.safari.service.WalletServices;
+
+@RestController
+@RequestMapping("/wallet")
+public class WalletController {
+
+    @Autowired
+    private WalletServices wService;
+    @Autowired
+    private UserService userService;
+
+    // http://localhost:8888/WALLET/addMoney?amount=900.0
+
+    /**
+     * Adds money to a user's wallet.
+     *
+     *
+     * @param auth   The authentication object for the logged-in user
+     * @param amount The amount of money to add.
+     * @author Ankit choubey
+     * @return The updated wallet.
+     *
+     */
+    public static class AmountRequest {
+        private Float amount;
+
+        public Float getAmount() {
+            return amount;
+        }
+
+        public void setAmount(Float amount) {
+            this.amount = amount;
+        }
+    }
+
+    @PostMapping("/add")
+    public ResponseEntity<Wallet> addMoneyToWallet(Authentication auth, @RequestBody AmountRequest request) {
+        Float amount = request.getAmount();
+        if (auth == null)
+            throw new UsersException("User not logged in");
+
+        Users user = userService.getUserDetailsByEmail(auth.getName());
+        Wallet wallet = user.getWallet();
+        Wallet res = wService.addMoney(wallet.getWalletId(), amount);
+        return new ResponseEntity<>(res, HttpStatus.ACCEPTED);
+
+    }
+
+    /**
+     * Changes the status of a wallet.
+     *
+     * @param auth The authentication object for the logged-in user.
+     * @author Ankit choubey
+     * @return The updated wallet.
+     */
+    @PatchMapping("/changeStatus")
+    public ResponseEntity<Wallet> changeStatus(Authentication auth) {
+        Users user = userService.getUserDetailsByEmail(auth.getName());
+        Wallet wallet = user.getWallet();
+        Wallet res = wService.changeStatus(wallet.getWalletId());
+        return new ResponseEntity<>(res, HttpStatus.ACCEPTED);
+    }
+
+    /**
+     * Creates a wallet for a user.
+     *
+     * @param email The email of the user for whom to create the wallet.
+     * @author Ankit choubey
+     * @return The created wallet.
+     */
+    @PostMapping("/createWallet")
+    public ResponseEntity<Wallet> createWallet(@RequestParam("email") String email) {
+        Wallet res = wService.createWallet(email);
+        return new ResponseEntity<>(res, HttpStatus.CREATED);
+    }
+
+    /**
+     * Retrieves a wallet details using its id.
+     *
+     * @param wid Wallet id
+     * @author Ankit choubey
+     * @return The wallet details
+     */
+    @GetMapping("/getWallet/{wid}")
+    public ResponseEntity<Wallet> getWallet(@PathVariable("wid") Integer wid) {
+
+        Wallet wallet = wService.getWallet(wid);
+        return new ResponseEntity<>(wallet, HttpStatus.ACCEPTED);
+    }
+
+    /**
+     * Retrieves the wallet details of the logged-in user.
+     *
+     * @param auth The authentication object for the logged-in user.
+     * @return The wallet details of the logged-in user.
+     * @author Ankit choubey
+     */
+    @GetMapping("/WalletDetails")
+    public ResponseEntity<Wallet> getLoggedUserWallet(Authentication auth) {
+        if (auth.getName() == "")
+            throw new WalletException("User is not logged into the system");
+        Wallet res = wService.getLoggedUserWallet(auth.getName());
+        return new ResponseEntity<>(res, HttpStatus.ACCEPTED);
+    }
+}
