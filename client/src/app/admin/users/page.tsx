@@ -7,6 +7,7 @@ import { UserService, User } from '@/services/UserService';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Users, Trash2, Pencil, AlertTriangle } from 'lucide-react';
+import { getErrorMessage } from '@/lib/errors';
 
 export default function AdminUsersPage() {
   const { user, isAuthenticated } = useAuthStore();
@@ -35,8 +36,8 @@ export default function AdminUsersPage() {
     try {
       const data = await UserService.getAllUsers();
       setUsers(data);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to load users.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to load users.'));
     } finally {
       setIsLoading(false);
     }
@@ -47,8 +48,8 @@ export default function AdminUsersPage() {
     try {
       await UserService.deleteUser(email);
       await loadUsers();
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Failed to delete user.');
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, 'Failed to delete user.'));
     }
   };
 

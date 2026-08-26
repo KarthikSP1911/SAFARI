@@ -5,6 +5,7 @@ import com.safari.entity.CardTransaction;
 import com.safari.repository.CardRepository;
 import com.safari.service.PaymentProcessingService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,12 +17,18 @@ public class PaymentProcessingServiceImpl implements PaymentProcessingService {
     @Autowired
     private CardRepository cardRepository;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     @Override
     public boolean validateCard(String cardNo, String pin) {
         java.util.Optional<Card> cardOpt = cardRepository.findByCardNo(cardNo);
         if (cardOpt.isPresent()) {
             Card card = cardOpt.get();
-            return card.getPinHash().equals(pin) && "ACTIVE".equals(card.getStatus());
+            // pinHash must be a PasswordEncoder hash (e.g. BCrypt), never plaintext -
+            // whatever process seeds/creates Card rows is responsible for hashing it
+            // the same way before it's stored.
+            return passwordEncoder.matches(pin, card.getPinHash()) && "ACTIVE".equals(card.getStatus());
         }
         return false;
     }

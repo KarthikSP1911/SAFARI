@@ -7,6 +7,7 @@ import { DriverService, Driver } from '@/services/DriverService';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Users, UserPlus, Trash2, Pencil, AlertTriangle } from 'lucide-react';
+import { getErrorMessage } from '@/lib/errors';
 
 export default function DriversPage() {
   const { user, isAuthenticated } = useAuthStore();
@@ -35,8 +36,8 @@ export default function DriversPage() {
     try {
       const data = await DriverService.getAllDrivers();
       setDrivers(data);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to load drivers.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to load drivers.'));
     } finally {
       setIsLoading(false);
     }
@@ -47,8 +48,8 @@ export default function DriversPage() {
     try {
       await DriverService.deleteDriver(email);
       await loadDrivers();
-    } catch (err: any) {
-      alert(err?.response?.data?.message || 'Failed to delete driver.');
+    } catch (err: unknown) {
+      alert(getErrorMessage(err, 'Failed to delete driver.'));
     }
   };
 

@@ -19,6 +19,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.PrimaryKeyJoinColumn;
+import jakarta.persistence.Version;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -43,6 +44,11 @@ public class Wallet {
 
 	@Enumerated(EnumType.STRING)
 	private WalletStatus status;
+
+	// Optimistic lock: prevents lost updates when concurrent requests
+	// (e.g. two payRideBill calls) read-modify-write the same balance.
+	@Version
+	private Long version;
 
 	@OneToMany(cascade = CascadeType.ALL)
 	@JoinColumn(name = "walletId")

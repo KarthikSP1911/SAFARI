@@ -3,6 +3,9 @@ package com.safari.controller;
 import com.safari.entity.Users;
 import com.safari.exceptions.UsersException;
 import com.safari.service.UserService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -44,6 +47,8 @@ public class WalletController {
      *
      */
     public static class AmountRequest {
+        @NotNull(message = "Amount cannot be null")
+        @Positive(message = "Amount must be positive")
         private Float amount;
 
         public Float getAmount() {
@@ -56,7 +61,7 @@ public class WalletController {
     }
 
     @PostMapping("/add")
-    public ResponseEntity<Wallet> addMoneyToWallet(Authentication auth, @RequestBody AmountRequest request) {
+    public ResponseEntity<Wallet> addMoneyToWallet(Authentication auth, @Valid @RequestBody AmountRequest request) {
         Float amount = request.getAmount();
         if (auth == null)
             throw new UsersException("User not logged in");
@@ -119,7 +124,7 @@ public class WalletController {
      */
     @GetMapping("/WalletDetails")
     public ResponseEntity<Wallet> getLoggedUserWallet(Authentication auth) {
-        if (auth.getName() == "")
+        if (auth.getName() == null || auth.getName().isEmpty())
             throw new WalletException("User is not logged into the system");
         Wallet res = wService.getLoggedUserWallet(auth.getName());
         return new ResponseEntity<>(res, HttpStatus.ACCEPTED);

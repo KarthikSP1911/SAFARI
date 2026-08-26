@@ -12,9 +12,10 @@ interface User {
 
 interface AuthState {
   user: User | null;
-  token: string | null;
   isAuthenticated: boolean;
-  setAuth: (user: User, token: string) => void;
+  // The JWT itself lives only in localStorage under 'jwtToken' (read by the
+  // axios interceptor in lib/api.ts) - it is not duplicated in this store.
+  setAuth: (user: User) => void;
   logout: () => void;
 }
 
@@ -22,16 +23,14 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       user: null,
-      token: null,
       isAuthenticated: false,
-      setAuth: (user, token) => set({ user, token, isAuthenticated: true }),
+      setAuth: (user) => set({ user, isAuthenticated: true }),
       logout: () => {
         if (typeof window !== 'undefined') {
           localStorage.removeItem('jwtToken');
-          localStorage.removeItem('userData');
           localStorage.removeItem('username');
         }
-        set({ user: null, token: null, isAuthenticated: false });
+        set({ user: null, isAuthenticated: false });
       },
     }),
     {

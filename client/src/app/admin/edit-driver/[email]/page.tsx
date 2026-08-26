@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { DriverService, Driver } from '@/services/DriverService';
 import Link from 'next/link';
 import { CheckCircle, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { getErrorMessage } from '@/lib/errors';
 
 const ADMIN_NAV = [
   { label: 'All Drivers', href: '/drivers' },
@@ -62,8 +63,8 @@ export default function EditDriverPage() {
         mobileNo: driver.mobileNo ?? '',
         newLocation: driver.newLocation ?? '',
       });
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to load driver data.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to load driver data.'));
     } finally {
       setIsLoading(false);
     }
@@ -81,8 +82,8 @@ export default function EditDriverPage() {
       });
       setSuccess(true);
       setTimeout(() => router.push('/drivers'), 1500);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to update driver.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to update driver.'));
     } finally {
       setIsSaving(false);
     }

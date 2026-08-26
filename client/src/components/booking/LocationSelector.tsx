@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Navigation, ArrowUpDown } from 'lucide-react';
+import { MapPin, ArrowUpDown } from 'lucide-react';
 
 interface LocationSelectorProps {
   from: string;
@@ -59,19 +59,6 @@ export const LocationSelector: React.FC<LocationSelectorProps> = ({
             />
           </div>
         </div>
-      </div>
-      
-      {/* Quick Suggestions */}
-      <div className="mt-6 flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-        {['Home', 'Work', 'Airport', 'Mall'].map((place) => (
-          <button
-            key={place}
-            className="flex items-center gap-2 px-4 py-2 bg-zinc-50 hover:bg-zinc-100 rounded-full text-sm font-medium text-zinc-600 transition-colors whitespace-nowrap"
-          >
-            <Navigation className="w-3 h-3" />
-            {place}
-          </button>
-        ))}
       </div>
     </div>
   );

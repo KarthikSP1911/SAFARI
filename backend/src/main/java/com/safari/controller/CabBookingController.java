@@ -4,10 +4,12 @@ import com.safari.entity.CabBooking;
 import com.safari.entity.Users;
 import com.safari.service.RideManagementService;
 import com.safari.service.UserService;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -34,6 +36,12 @@ public class CabBookingController {
     @Autowired
     private UserService userService;
 
+    private boolean isAdmin(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch("ROLE_ADMIN"::equals);
+    }
+
     /**
      * Handles the creation of a new cab booking.
      *
@@ -42,7 +50,7 @@ public class CabBookingController {
      * @return The inserted cab booking.
      */
     @PostMapping
-    public ResponseEntity<CabBooking> saveCabBookingHandler(@RequestBody CabBooking cabBooking,
+    public ResponseEntity<CabBooking> saveCabBookingHandler(@Valid @RequestBody CabBooking cabBooking,
             Authentication authentication) {
 
         String email = authentication.getName();
@@ -62,8 +70,9 @@ public class CabBookingController {
      */
     @PatchMapping("/{cabBookingId}")
     public ResponseEntity<CabBooking> updateCabBookingHandler(@RequestBody CabBooking cabBooking,
-            @PathVariable Integer cabBookingId) {
-        CabBooking cabBooking1 = cabBookingService.updateCabBooking(cabBookingId, cabBooking);
+            @PathVariable Integer cabBookingId, Authentication authentication) {
+        CabBooking cabBooking1 = cabBookingService.updateCabBooking(cabBookingId, cabBooking,
+                authentication.getName(), isAdmin(authentication));
         return ResponseEntity.ok(cabBooking1);
     }
 
@@ -74,8 +83,10 @@ public class CabBookingController {
      * @return A message indicating the result of the cancellation.
      */
     @PatchMapping("/cancel/{cabBookingId}")
-    public ResponseEntity<String> cancelCabBookingHandler(@PathVariable Integer cabBookingId) {
-        String message = cabBookingService.cancelCabBooking(cabBookingId);
+    public ResponseEntity<String> cancelCabBookingHandler(@PathVariable Integer cabBookingId,
+            Authentication authentication) {
+        String message = cabBookingService.cancelCabBooking(cabBookingId, authentication.getName(),
+                isAdmin(authentication));
         return ResponseEntity.ok(message);
     }
 
@@ -120,8 +131,10 @@ public class CabBookingController {
     }
 
     @GetMapping("/{cabBookingId}")
-    public ResponseEntity<CabBooking> getBookingByIdHandler(@PathVariable Integer cabBookingId) {
-        CabBooking cabBooking = cabBookingService.getBookingById(cabBookingId);
+    public ResponseEntity<CabBooking> getBookingByIdHandler(@PathVariable Integer cabBookingId,
+            Authentication authentication) {
+        CabBooking cabBooking = cabBookingService.getBookingById(cabBookingId, authentication.getName(),
+                isAdmin(authentication));
         return ResponseEntity.ok(cabBooking);
     }
 }

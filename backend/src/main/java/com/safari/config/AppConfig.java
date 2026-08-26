@@ -1,6 +1,7 @@
 package com.safari.config;
 
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -16,12 +17,24 @@ import org.springframework.web.cors.CorsConfigurationSource;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 @Configuration
 public class AppConfig {
 
+    @Value("${jwt.secret}")
+    private String jwtSecret;
+
+    @Value("${app.cors.allowed-origins}")
+    private String allowedOrigins;
+
     @Bean
     public SecurityFilterChain springSecurityConfiguration(HttpSecurity http) throws Exception {
+
+        List<String> origins = Arrays.stream(allowedOrigins.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
 
         http
 
@@ -35,7 +48,7 @@ public class AppConfig {
 
                             CorsConfiguration cfg = new CorsConfiguration();
 
-                            cfg.setAllowedOriginPatterns(Collections.singletonList("*"));
+                            cfg.setAllowedOrigins(origins);
                             cfg.setAllowedMethods(Collections.singletonList("*"));
                             cfg.setAllowCredentials(true);
                             cfg.setAllowedHeaders(Collections.singletonList("*"));
@@ -63,7 +76,7 @@ public class AppConfig {
 
                 })
                 .csrf(csrf -> csrf.disable())
-                .addFilterBefore(new JwtTokenValidatorFilter(), BasicAuthenticationFilter.class);
+                .addFilterBefore(new JwtTokenValidatorFilter(jwtSecret), BasicAuthenticationFilter.class);
         return http.build();
     }
 

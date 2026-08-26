@@ -2,8 +2,10 @@ package com.safari.controller;
 
 import com.safari.entity.CabBooking;
 import com.safari.entity.Users;
+import com.safari.exceptions.UsersException;
 import com.safari.service.RideManagementService;
 import com.safari.service.UserService;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -59,7 +61,7 @@ public class UserController {
      * @return The inserted cab booking.
      */
     @PostMapping("/users/saveCavBooking")
-    public ResponseEntity<CabBooking> saveCabBookingHandler(@RequestBody CabBooking cabBooking,
+    public ResponseEntity<CabBooking> saveCabBookingHandler(@Valid @RequestBody CabBooking cabBooking,
             Authentication authentication) {
         String email = authentication.getName();
         log.info(email + " user email");
@@ -75,7 +77,10 @@ public class UserController {
      * @return The inserted user.
      */
     @PostMapping("/users")
-    public ResponseEntity<Users> saveCustomerHandler(@RequestBody Users user) {
+    public ResponseEntity<Users> saveCustomerHandler(@Valid @RequestBody Users user) {
+        if (user.getRole() == null || user.getRole().isBlank()) {
+            throw new UsersException("Role is required");
+        }
         user.setPassword(passwordEncoder.encode(user.getPassword()));
         user.setRole("ROLE_" + user.getRole().toUpperCase());
         Users users = userService.registerCustomer(user);

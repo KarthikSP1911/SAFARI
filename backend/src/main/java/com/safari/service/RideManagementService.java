@@ -8,9 +8,10 @@ public interface RideManagementService {
 
     public CabBooking insertCabBooking(CabBooking cabbooking, String email);
 
-    public CabBooking updateCabBooking(Integer cabBookingId, CabBooking cabbooking);
+    public CabBooking updateCabBooking(Integer cabBookingId, CabBooking cabbooking, String requesterEmail,
+            boolean isAdmin);
 
-    public String cancelCabBooking(Integer cabBookingId);
+    public String cancelCabBooking(Integer cabBookingId, String requesterEmail, boolean isAdmin);
 
     public List<CabBooking> viewAllTrips(String email);
 
@@ -18,5 +19,5 @@ public interface RideManagementService {
 
     public List<CabBooking> viewAllBookendCab();
 
-    public CabBooking getBookingById(Integer cabBookingId);
+    public CabBooking getBookingById(Integer cabBookingId, String requesterEmail, boolean isAdmin);
 }

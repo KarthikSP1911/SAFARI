@@ -28,7 +28,6 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('jwtToken');
-        localStorage.removeItem('userData');
         window.location.href = '/auth';
       }
     }

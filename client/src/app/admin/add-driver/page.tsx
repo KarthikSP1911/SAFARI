@@ -7,6 +7,7 @@ import { DriverService } from '@/services/DriverService';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { CheckCircle, AlertTriangle } from 'lucide-react';
+import { getErrorMessage } from '@/lib/errors';
 
 export default function AddDriverPage() {
   const { user, isAuthenticated } = useAuthStore();
@@ -63,8 +64,8 @@ export default function AddDriverPage() {
       });
       setSuccess(true);
       setTimeout(() => router.push('/drivers'), 1500);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to add driver. Please try again.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to add driver. Please try again.'));
     } finally {
       setIsLoading(false);
     }

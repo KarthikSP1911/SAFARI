@@ -19,6 +19,14 @@ import java.io.IOException;
 
 public class JwtTokenValidatorFilter extends OncePerRequestFilter {
 
+	private static final String BEARER_PREFIX = "Bearer ";
+
+	private final String jwtSecret;
+
+	public JwtTokenValidatorFilter(String jwtSecret) {
+		this.jwtSecret = jwtSecret;
+	}
+
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
 			throws ServletException, IOException {
@@ -29,10 +37,12 @@ public class JwtTokenValidatorFilter extends OncePerRequestFilter {
 
 			try {
 
-				// extracting the word Bearer
-				jwt = jwt.substring(7);
+				if (!jwt.startsWith(BEARER_PREFIX)) {
+					throw new BadCredentialsException("Malformed Authorization header");
+				}
+				jwt = jwt.substring(BEARER_PREFIX.length());
 
-				SecretKey key = Keys.hmacShaKeyFor(SecurityConstants.JWT_KEY.getBytes());
+				SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes());
 
 				Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(jwt).getPayload();
 
@@ -45,6 +55,8 @@ public class JwtTokenValidatorFilter extends OncePerRequestFilter {
 
 				SecurityContextHolder.getContext().setAuthentication(auth);
 
+			} catch (BadCredentialsException e) {
+				throw e;
 			} catch (Exception e) {
 				throw new BadCredentialsException("Invalid Token received..");
 			}

@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { AuthService } from '@/services/authService';
 import { useRouter } from 'next/navigation';
-import { Car, Mail, Lock, User, Phone, MapPin, ShieldCheck } from 'lucide-react';
+import { Car, Mail, Lock, User, Phone, MapPin } from 'lucide-react';
+import { getErrorMessage } from '@/lib/errors';
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);
@@ -19,7 +20,6 @@ export default function AuthPage() {
     username: '',
     phone: '',
     address: '',
-    role: 'user',
   });
 
   const handleAuth = async (e: React.FormEvent) => {
@@ -36,20 +36,22 @@ export default function AuthPage() {
           router.push('/profile');
         }
       } else {
+        // Signup always creates a regular user account. Admin accounts are
+        // provisioned separately by an existing admin, never self-selected here.
         await AuthService.register({
           username: formData.username,
           email: formData.email,
           password: formData.password,
           phone: formData.phone,
           address: formData.address,
-          role: formData.role,
+          role: 'user',
         });
         setIsLogin(true);
         setError('');
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Auth error:', err);
-      setError(err?.response?.data?.message || 'Authentication failed. Please check your credentials.');
+      setError(getErrorMessage(err, 'Authentication failed. Please check your credentials.'));
     } finally {
       setIsLoading(false);
     }
@@ -83,6 +85,7 @@ export default function AuthPage() {
           {!isLogin && (
             <>
               <Input
+                id="username"
                 label="Full Name"
                 placeholder="John Doe"
                 icon={<User className="w-5 h-5 text-zinc-400" />}
@@ -92,6 +95,7 @@ export default function AuthPage() {
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Input
+                  id="phone"
                   label="Phone"
                   placeholder="+91 9876543210"
                   icon={<Phone className="w-5 h-5 text-zinc-400" />}
@@ -100,6 +104,7 @@ export default function AuthPage() {
                   required
                 />
                 <Input
+                  id="address"
                   label="Address"
                   placeholder="Delhi, India"
                   icon={<MapPin className="w-5 h-5 text-zinc-400" />}
@@ -108,30 +113,11 @@ export default function AuthPage() {
                   required
                 />
               </div>
-
-              <div className="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 mb-2">
-                <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2 ml-1">Account Type</label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, role: 'user' })}
-                    className={`py-2 px-4 rounded-xl text-sm font-bold transition-all ${formData.role === 'user' ? 'bg-black text-white shadow-lg' : 'bg-white text-zinc-600 hover:bg-zinc-100'}`}
-                  >
-                    User
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFormData({ ...formData, role: 'admin' })}
-                    className={`py-2 px-4 rounded-xl text-sm font-bold transition-all ${formData.role === 'admin' ? 'bg-black text-white shadow-lg' : 'bg-white text-zinc-600 hover:bg-zinc-100'}`}
-                  >
-                    Admin
-                  </button>
-                </div>
-              </div>
             </>
           )}
 
           <Input
+            id="email"
             label="Email Address"
             type="email"
             placeholder="john@example.com"
@@ -142,6 +128,7 @@ export default function AuthPage() {
           />
 
           <Input
+            id="password"
             label="Password"
             type="password"
             placeholder="••••••••"

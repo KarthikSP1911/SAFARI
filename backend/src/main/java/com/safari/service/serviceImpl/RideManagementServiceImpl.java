@@ -63,8 +63,9 @@ public class RideManagementServiceImpl implements RideManagementService {
         cabbooking.setToDateTime(LocalDateTime.now().plusMinutes(distanceInKm * 2L));
 
         cabbooking.setBill(driver.getCar().getPerKmRate() * cabbooking.getDistanceInKm());
-        // Driver status is NOT set to Booked here anymore.
-        // It will be set only after payment in completeTrip.
+        // Mark the driver Booked immediately so a second concurrent booking
+        // can't also match them while this ride is in progress.
+        driver.setStatus(DriverStatus.Booked);
         driver.setNewLocation(cabbooking.getToLocation());
         cabbooking.setUser(user);
         cabbooking.setDriver(driver);
@@ -73,13 +74,25 @@ public class RideManagementServiceImpl implements RideManagementService {
         return cabbookingrepo.save(cabbooking);
     }
 
+    private void assertOwnerOrAdmin(CabBooking c, String requesterEmail, boolean isAdmin) {
+        if (isAdmin) {
+            return;
+        }
+        if (c.getUser() == null || !c.getUser().getEmail().equals(requesterEmail)) {
+            throw new CabBookingException("You are not authorized to access this booking");
+        }
+    }
+
     @Override
-    public CabBooking updateCabBooking(Integer cabBookingId, CabBooking cabbooking) {
+    @Transactional
+    public CabBooking updateCabBooking(Integer cabBookingId, CabBooking cabbooking, String requesterEmail,
+            boolean isAdmin) {
         if (cabbooking == null) {
             throw new CabBookingException("Cab object is null");
         }
         CabBooking c = cabbookingrepo.findById(cabBookingId)
                 .orElseThrow(() -> new CabBookingException("enter valid cab booking id"));
+        assertOwnerOrAdmin(c, requesterEmail, isAdmin);
         Driver driver = c.getDriver();
         if (c.getStatus().equals(Status.Cancelled)) {
             throw new CabBookingException("cab is cannot be updated as it is already Cancelled");
@@ -95,14 +108,17 @@ public class RideManagementServiceImpl implements RideManagementService {
     }
 
     @Override
-    public String cancelCabBooking(Integer cabBookingId) {
+    @Transactional
+    public String cancelCabBooking(Integer cabBookingId, String requesterEmail, boolean isAdmin) {
         CabBooking c = cabbookingrepo.findById(cabBookingId)
                 .orElseThrow(() -> new CabBookingException("enter valid cab id"));
+        assertOwnerOrAdmin(c, requesterEmail, isAdmin);
         if (c.getStatus().equals(Status.Cancelled)) {
             throw new CabBookingException("cab is already Cancelled");
         }
         c.setStatus(Status.Cancelled);
         c.getDriver().setStatus(DriverStatus.Available);
+        cabbookingrepo.save(c);
         return "cab booking is cancelled";
     }
 
@@ -123,6 +139,9 @@ public class RideManagementServiceImpl implements RideManagementService {
         if (c.getStatus().equals(Status.COMPLETED)) {
             throw new CabBookingException("cab is already completed");
         }
+        if (c.getUser() == null || !c.getUser().getEmail().equals(email)) {
+            throw new CabBookingException("You are not authorized to complete this booking");
+        }
         Users user = userrepo.findByEmail(email).orElseThrow(() -> new CabBookingException("enter valid userId"));
         Wallet wallet = user.getWallet();
         if (wallet == null) {
@@ -137,9 +156,10 @@ public class RideManagementServiceImpl implements RideManagementService {
 
         c.setStatus(Status.COMPLETED);
 
-        // Mark driver as Booked
+        // The driver was marked Booked at insertCabBooking time; free them up
+        // now that the ride is done.
         if (c.getDriver() != null) {
-            c.getDriver().setStatus(DriverStatus.Booked);
+            c.getDriver().setStatus(DriverStatus.Available);
         }
 
         // No need for explicit save as this is @Transactional and changes will
@@ -160,8 +180,10 @@ public class RideManagementServiceImpl implements RideManagementService {
     }
 
     @Override
-    public CabBooking getBookingById(Integer cabBookingId) {
-        return cabbookingrepo.findById(cabBookingId)
+    public CabBooking getBookingById(Integer cabBookingId, String requesterEmail, boolean isAdmin) {
+        CabBooking c = cabbookingrepo.findById(cabBookingId)
                 .orElseThrow(() -> new CabBookingException("Booking not found with ID: " + cabBookingId));
+        assertOwnerOrAdmin(c, requesterEmail, isAdmin);
+        return c;
     }
 }

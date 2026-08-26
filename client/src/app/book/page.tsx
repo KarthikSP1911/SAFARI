@@ -26,6 +26,7 @@ import {
   TrendingDown
 } from 'lucide-react';
 import { Navbar } from '@/components/shared/Navbar';
+import { getErrorMessage } from '@/lib/errors';
 
 const CAR_TYPES = [
   {
@@ -85,6 +86,9 @@ export default function BookingPage() {
     if (!distance) return;
 
     let cancelled = false;
+    // Idiomatic fetch-on-dependency-change pattern: this effect starts an
+    // async request and must mark it loading synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setFareLoading(true);
 
     Promise.all(
@@ -139,8 +143,8 @@ export default function BookingPage() {
         resetBooking();
         router.push(`/checkout?bookingId=${booking.cabBookingId}&amount=${booking.bill}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&distance=${distance}`);
       }, 3000);
-    } catch (err: any) {
-      setBookingError(err?.response?.data?.message || 'Booking failed. Please try again.');
+    } catch (err: unknown) {
+      setBookingError(getErrorMessage(err, 'Booking failed. Please try again.'));
       setIsBooking(false);
     }
   };

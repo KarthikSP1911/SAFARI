@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { UserService, User } from '@/services/UserService';
 import Link from 'next/link';
 import { CheckCircle, AlertTriangle, ArrowLeft } from 'lucide-react';
+import { getErrorMessage } from '@/lib/errors';
 
 const ADMIN_NAV = [
   { label: 'All Drivers', href: '/drivers' },
@@ -61,8 +62,8 @@ export default function EditUserPage() {
         phone: found.phone ?? '',
         address: found.address ?? '',
       });
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to load user data.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to load user data.'));
     } finally {
       setIsLoading(false);
     }
@@ -80,8 +81,8 @@ export default function EditUserPage() {
       });
       setSuccess(true);
       setTimeout(() => router.push('/admin/users'), 1500);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to update user.');
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to update user.'));
     } finally {
       setIsSaving(false);
     }

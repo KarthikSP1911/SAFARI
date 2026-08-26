@@ -1,25 +1,15 @@
 package com.safari.controller;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import com.safari.repository.UserRepository;
 import com.safari.entity.Users;
-import com.safari.config.SecurityConstants;
+import com.safari.config.JwtUtil;
 
-import javax.crypto.SecretKey;
-import java.util.Collection;
-import java.util.Date;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.Optional;
 
 @RestController
@@ -31,6 +21,9 @@ public class AuthController {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Value("${jwt.secret}")
+    private String jwtSecret;
 
     public static class LoginRequest {
         private String email;
@@ -88,16 +81,7 @@ public class AuthController {
         Users user = optUser.get();
         if (passwordEncoder.matches(loginRequest.getPassword(), user.getPassword())) {
 
-            // Build JWT token
-            SecretKey key = Keys.hmacShaKeyFor(SecurityConstants.JWT_KEY.getBytes());
-            String jwt = Jwts.builder()
-                    .issuer("safari")
-                    .subject("JWT Token")
-                    .claim("username", user.getEmail())
-                    .claim("authorities", user.getRole())
-                    .issuedAt(new Date())
-                    .expiration(new Date(new Date().getTime() + 60000000))
-                    .signWith(key).compact();
+            String jwt = JwtUtil.buildToken(user.getEmail(), user.getRole(), jwtSecret);
 
             return ResponseEntity.ok(new LoginResponse(jwt, "Login successful", user));
         } else {

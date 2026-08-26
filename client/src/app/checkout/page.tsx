@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import { Navbar } from '@/components/shared/Navbar';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -22,17 +22,35 @@ import Link from 'next/link';
 import api from '@/lib/api';
 import { BookingService } from '@/services/BookingService';
 import { WalletService, Wallet as WalletType } from '@/services/WalletService';
+import { useAuthStore } from '@/store/useAuthStore';
+import { getErrorMessage } from '@/lib/errors';
+import { formatCurrency } from '@/lib/currency';
 
 type PaymentMethod = 'card' | 'upi' | 'wallet' | null;
 
-export default function CheckoutPage() {
+// Simple format checks, not a substitute for real PCI-compliant validation.
+function isValidCardNumber(value: string) {
+  const digitsOnly = value.replace(/\s+/g, '');
+  return /^\d{13,19}$/.test(digitsOnly);
+}
+function isValidExpiry(value: string) {
+  return /^(0[1-9]|1[0-2])\s*\/\s*\d{2}$/.test(value.trim());
+}
+function isValidCvv(value: string) {
+  return /^\d{3,4}$/.test(value.trim());
+}
+
+function CheckoutPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isAuthenticated } = useAuthStore();
   const bookingId = Number(searchParams.get('bookingId'));
-  const amount = Number(searchParams.get('amount') || 500);
+  // Query-string values are shown only as a loading placeholder - the amount
+  // actually charged always comes from the server-fetched booking below.
   const fromLoc = searchParams.get('from') || 'Pickup Location';
   const toLoc = searchParams.get('to') || 'Destination';
   const distance = searchParams.get('distance') || '0';
+  const placeholderAmount = Number(searchParams.get('amount') || 0);
 
   const [method, setMethod] = useState<PaymentMethod>('card');
   const [cardHolder, setCardHolder] = useState('');
@@ -45,19 +63,29 @@ export default function CheckoutPage() {
   const [error, setError] = useState('');
   const [wallet, setWallet] = useState<WalletType | null>(null);
   const [isLoadingWallet, setIsLoadingWallet] = useState(true);
+  const [isLoadingBooking, setIsLoadingBooking] = useState(true);
   const [rideDetails, setRideDetails] = useState({
     from: fromLoc,
     to: toLoc,
     distance: distance,
-    bill: amount
+    bill: placeholderAmount
   });
 
   useEffect(() => {
+    if (!isAuthenticated) {
+      router.push('/auth');
+      return;
+    }
     fetchWallet();
     if (bookingId) {
       fetchBooking();
+    } else {
+      // No booking to fetch - nothing to wait on.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setIsLoadingBooking(false);
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
 
   const fetchBooking = async () => {
     try {
@@ -70,6 +98,9 @@ export default function CheckoutPage() {
       });
     } catch (err) {
       console.error('Failed to fetch booking', err);
+      setError('Could not load your booking. Please go back and try again.');
+    } finally {
+      setIsLoadingBooking(false);
     }
   };
 
@@ -87,10 +118,10 @@ export default function CheckoutPage() {
   const handleTopUp = async () => {
     setIsProcessing(true);
     try {
-      await WalletService.addMoney(amount + 10);
+      await WalletService.addMoney(rideDetails.bill + 10);
       await fetchWallet();
       setError('');
-    } catch (err) {
+    } catch {
       setError('Auto top-up failed. Please try manually in your profile.');
     } finally {
       setIsProcessing(false);
@@ -99,34 +130,53 @@ export default function CheckoutPage() {
 
   const handlePayment = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!bookingId) {
+    if (!bookingId || isLoadingBooking) {
       setError('No active booking found!');
       return;
     }
+
+    if (method === 'card') {
+      if (!isValidCardNumber(cardNumber)) {
+        setError('Enter a valid card number (13-19 digits).');
+        return;
+      }
+      if (!isValidExpiry(expiry)) {
+        setError('Enter a valid expiry date (MM/YY).');
+        return;
+      }
+      if (!isValidCvv(cvv)) {
+        setError('Enter a valid CVV.');
+        return;
+      }
+    }
+
+    // The amount actually charged always comes from the server-fetched
+    // booking (rideDetails.bill), never from the URL query string.
+    const chargeAmount = rideDetails.bill;
 
     setIsProcessing(true);
     setError('');
     try {
       if (method === 'card') {
-        await api.post('/payment/process', null, { params: { cardNo: cardNumber, amount } });
-        await WalletService.addMoney(amount + 5);
+        await api.post('/payment/process', { cardNo: cardNumber, amount: chargeAmount });
+        await WalletService.addMoney(chargeAmount + 5);
       }
 
       if (method === 'upi') {
-        await WalletService.addMoney(amount + 5);
+        await WalletService.addMoney(chargeAmount + 5);
       }
 
       await BookingService.completeTrip(bookingId);
 
       setSuccess(true);
       setTimeout(() => router.push('/'), 3000);
-    } catch (error: any) {
-      console.error('Payment failed:', error?.response?.data || error.message);
-      const backendMessage = error?.response?.data?.message || '';
+    } catch (error: unknown) {
+      const backendMessage = getErrorMessage(error, '');
+      console.error('Payment failed:', backendMessage || error);
       if (backendMessage.includes('Wallet Balance is low')) {
         setError('Insufficient balance in your safari Wallet.');
       } else {
-        setError(`Payment failed (Status: ${error.response?.status || '??'}). Server: ${backendMessage || 'Unknown error'}`);
+        setError(backendMessage || 'Payment failed. Please try again.');
       }
     } finally {
       setIsProcessing(false);
@@ -141,7 +191,7 @@ export default function CheckoutPage() {
             <CheckCircle className="w-12 h-12 text-white" />
           </div>
           <h1 className="text-[36px] font-bold tracking-tight">Trip Confirmed!</h1>
-          <p className="text-[18px] text-zinc-500">Your payment of ₹{rideDetails.bill} was successful. A driver is on the way to {rideDetails.from}.</p>
+          <p className="text-[18px] text-zinc-500">Your payment of {formatCurrency(rideDetails.bill)} was successful. A driver is on the way to {rideDetails.from}.</p>
           <div className="w-full h-1 bg-zinc-100 rounded-full overflow-hidden mt-4">
             <div className="h-full bg-black animate-progress" style={{ width: '100%' }}></div>
           </div>
@@ -192,7 +242,7 @@ export default function CheckoutPage() {
                     {error}
                     {error.includes('Insufficient') && (
                       <button onClick={handleTopUp} className="ml-2 underline hover:text-red-800">
-                        Quick Top-up (₹{amount + 10})
+                        Quick Top-up ({formatCurrency(rideDetails.bill + 10)})
                       </button>
                     )}
                   </div>
@@ -294,7 +344,7 @@ export default function CheckoutPage() {
                       ) : (
                         <>
                           <ShieldCheck className="w-5 h-5" />
-                          Pay Securely ₹{amount}
+                          Pay Securely {formatCurrency(rideDetails.bill)}
                         </>
                       )}
                     </button>
@@ -333,7 +383,7 @@ export default function CheckoutPage() {
                           </div>
                           <div>
                             <p className="text-xs font-bold text-zinc-400 uppercase tracking-widest">Balance</p>
-                            <p className="text-xl font-bold">₹{wallet?.balance || 0}</p>
+                            <p className="text-xl font-bold">{formatCurrency(wallet?.balance || 0)}</p>
                           </div>
                         </div>
                         <button onClick={handleTopUp} className="px-4 py-2 bg-white border border-zinc-200 rounded-lg text-xs font-bold hover:bg-zinc-50 transition-colors">
@@ -344,7 +394,7 @@ export default function CheckoutPage() {
                         <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex items-start gap-3">
                           <Info className="w-4 h-4 text-amber-600 mt-0.5" />
                           <p className="text-xs text-amber-800 leading-relaxed font-medium">
-                            Your balance is ₹{rideDetails.bill - wallet.balance} short. We'll automatically add the difference if you proceed with Card/UPI.
+                            Your balance is {formatCurrency(rideDetails.bill - wallet.balance)} short. We'll automatically add the difference if you proceed with Card/UPI.
                           </p>
                         </div>
                       )}
@@ -401,28 +451,16 @@ export default function CheckoutPage() {
               <div className="pt-8 border-t border-zinc-100 space-y-4">
                 <div className="flex justify-between text-sm text-zinc-500 font-medium">
                   <span>Base Fare</span>
-                  <span>₹{rideDetails.bill - (rideDetails.bill * 0.18)}</span>
+                  <span>{formatCurrency(rideDetails.bill - (rideDetails.bill * 0.18))}</span>
                 </div>
                 <div className="flex justify-between text-sm text-zinc-500 font-medium">
                   <span>GST (18%)</span>
-                  <span>₹{(rideDetails.bill * 0.18).toFixed(2)}</span>
+                  <span>{formatCurrency(rideDetails.bill * 0.18)}</span>
                 </div>
                 <div className="flex justify-between items-center pt-4 border-t border-black/5">
                   <span className="text-[18px] font-bold">Total Bill</span>
-                  <span className="text-[28px] font-black tracking-tight">₹{rideDetails.bill}</span>
+                  <span className="text-[28px] font-black tracking-tight">{formatCurrency(rideDetails.bill)}</span>
                 </div>
-              </div>
-
-              {/* Promo Code Mock */}
-              <div className="relative pt-4">
-                <input
-                  type="text"
-                  placeholder="Promo Code"
-                  className="w-full bg-zinc-50 border border-zinc-100 rounded-xl h-[48px] px-4 text-sm font-medium outline-none focus:border-zinc-300"
-                />
-                <button className="absolute right-2 top-[22px] px-3 py-1 bg-white border border-zinc-200 rounded-lg text-[10px] font-black uppercase tracking-wider hover:bg-zinc-50 transition-colors">
-                  Apply
-                </button>
               </div>
 
               {/* Compliance note */}
@@ -435,5 +473,13 @@ export default function CheckoutPage() {
         </div>
       </main>
     </div>
+  );
+}
+
+export default function CheckoutPage() {
+  return (
+    <Suspense fallback={null}>
+      <CheckoutPageInner />
+    </Suspense>
   );
 }

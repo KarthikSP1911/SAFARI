@@ -7,8 +7,14 @@ import { UserService, Wallet, Transaction } from '@/services/UserService';
 import { BookingService, Booking } from '@/services/BookingService';
 import { useRouter } from 'next/navigation';
 import { User, Wallet as WalletIcon, Receipt, Car, CheckCircle, XCircle, PlusCircle, ShieldCheck, MapPin } from 'lucide-react';
+import { getErrorMessage } from '@/lib/errors';
 
 type ActiveTab = 'details' | 'wallet' | 'transactions' | 'bookings';
+
+// TODO: this credits the wallet directly with no real payment step - needs a
+// payment gateway integration on the backend before production. Cap the
+// amount client-side as a stopgap until that gate exists.
+const MAX_TOPUP_AMOUNT = 50000;
 
 export default function ProfilePage() {
   const { user, isAuthenticated } = useAuthStore();
@@ -61,7 +67,7 @@ export default function ProfilePage() {
 
   const handleAddMoney = async () => {
     const amount = parseFloat(addMoneyAmount);
-    if (!amount || amount <= 0) return;
+    if (!amount || amount <= 0 || amount > MAX_TOPUP_AMOUNT) return;
     try {
       const updated = await UserService.addMoney(amount);
       setWallet(updated);
@@ -84,9 +90,9 @@ export default function ProfilePage() {
       const updated = await BookingService.getBookingHistory();
       setBookings(updated);
       loadData(); // Refresh wallet balance
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Failed to complete trip:', err);
-      const backendMessage = err?.response?.data?.message || '';
+      const backendMessage = getErrorMessage(err, '');
       if (backendMessage.includes('Wallet Balance is low')) {
         setError('Insufficient wallet balance. Please add funds to complete this trip.');
         setActiveTab('wallet');
@@ -240,6 +246,8 @@ export default function ProfilePage() {
                                     <input
                                       type="number"
                                       placeholder="0.00"
+                                      min={0}
+                                      max={MAX_TOPUP_AMOUNT}
                                       value={addMoneyAmount}
                                       onChange={(e) => setAddMoneyAmount(e.target.value)}
                                       className="w-full bg-white border border-slate-200 rounded-xl h-[56px] pl-10 pr-4 text-[18px] font-semibold outline-none focus:border-black transition-colors"

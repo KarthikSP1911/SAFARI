@@ -15,6 +15,7 @@ import com.safari.repository.UserRepository;
 import com.safari.repository.WalletRepository;
 import com.safari.entity.*;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Slf4j
@@ -37,6 +38,7 @@ public class WalletServicesImpl implements WalletServices {
 	 * @return The updated wallet details.
 	 */
 	@Override
+	@Transactional
 	public Wallet addMoney(Integer walletId, Float amount) {
 		if (walletId == null || amount == null)
 			throw new WalletException("Invalid Details");
@@ -95,6 +97,7 @@ public class WalletServicesImpl implements WalletServices {
 	 * @return The updated wallet details.
 	 */
 	@Override
+	@Transactional
 	public Wallet payRideBill(Integer walletId, Float bill) {
 		if (walletId == null || bill == null)
 			throw new WalletException("Invalid Details");
@@ -135,6 +138,7 @@ public class WalletServicesImpl implements WalletServices {
 	 * @return The updated wallet details.
 	 */
 	@Override
+	@Transactional
 	public Wallet changeStatus(Integer walletId) {
 		if (walletId == null)
 			throw new WalletException("Invalid Details");
@@ -162,6 +166,7 @@ public class WalletServicesImpl implements WalletServices {
 	 * @return The created wallet details.
 	 */
 	@Override
+	@Transactional
 	public Wallet createWallet(String email) {
 		if (email == null)
 			throw new WalletException("Invalid Details");

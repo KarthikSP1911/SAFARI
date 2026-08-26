@@ -1,7 +1,9 @@
 package com.safari.exceptions;
 
 import java.time.LocalDateTime;
+import java.util.stream.Collectors;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -11,6 +13,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
 @RestControllerAdvice
+@Slf4j
 public class GlobalExceptionHandler {
 
     // Exception handler for DriverException
@@ -74,19 +77,21 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(err, HttpStatus.BAD_REQUEST);
     }
 
-    // Exception handler for general exceptions
+    // Exception handler for general exceptions - never leak internal exception
+    // detail (stack traces, SQL fragments, etc.) to the client; log it instead.
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorDetails> gereralExceptionHandler(Exception ex, WebRequest req) {
+    public ResponseEntity<ErrorDetails> generalExceptionHandler(Exception ex, WebRequest req) {
+        log.error("Unhandled exception while processing request: {}", req.getDescription(false), ex);
         ErrorDetails err = new ErrorDetails();
         err.setTimeStamp(LocalDateTime.now());
-        err.setMessage("SERVER ERROR: " + ex.getMessage());
+        err.setMessage("An unexpected error occurred. Please try again later.");
         err.setDescription(req.getDescription(false));
         return new ResponseEntity<>(err, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     // Exception handler for NoHandlerFoundException
     @ExceptionHandler(NoHandlerFoundException.class)
-    public ResponseEntity<ErrorDetails> walletExceptionHandler(NoHandlerFoundException ex, WebRequest req) {
+    public ResponseEntity<ErrorDetails> noHandlerFoundExceptionHandler(NoHandlerFoundException ex, WebRequest req) {
         ErrorDetails err = new ErrorDetails();
         err.setTimeStamp(LocalDateTime.now());
         err.setMessage(ex.getLocalizedMessage());
@@ -94,13 +99,21 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(err, HttpStatus.BAD_REQUEST);
     }
 
-    // Exception handler for MethodArgumentNotValidException
+    // Exception handler for MethodArgumentNotValidException (bean validation failures)
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorDetails> walletExceptionHandler(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ErrorDetails> methodArgumentNotValidExceptionHandler(MethodArgumentNotValidException ex) {
         ErrorDetails err = new ErrorDetails();
         err.setTimeStamp(LocalDateTime.now());
         err.setMessage(ex.getLocalizedMessage());
-        err.setDescription(ex.getBindingResult().getFieldError().getDefaultMessage());
+        String description = ex.getBindingResult().getFieldErrors().stream()
+                .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
+                .collect(Collectors.joining("; "));
+        if (description.isEmpty()) {
+            description = ex.getBindingResult().getAllErrors().stream()
+                    .map(oe -> oe.getDefaultMessage())
+                    .collect(Collectors.joining("; "));
+        }
+        err.setDescription(description.isEmpty() ? "Validation failed" : description);
         return new ResponseEntity<>(err, HttpStatus.BAD_REQUEST);
     }
 }
