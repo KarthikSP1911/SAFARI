@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Globe, User, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
+import { Logo } from '@/components/brand/Logo';
 
 const NAV_LINKS = [
   { label: 'Ride', href: '/book' }
@@ -27,8 +28,8 @@ export const Navbar = () => {
 
         {/* Left: Logo & Nav Links */}
         <div className="flex items-center gap-10">
-          <Link href="/" className="flex items-center">
-            <span className="text-[32px] font-normal tracking-tighter">safari</span>
+          <Link href="/" className="flex items-center" aria-label="Safari home">
+            <Logo tone="light" size={34} textSize={28} animate />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-2">

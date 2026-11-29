@@ -5,7 +5,9 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { AuthService } from '@/services/authService';
 import { useRouter } from 'next/navigation';
-import { Car, Mail, Lock, User, Phone, MapPin } from 'lucide-react';
+import { Mail, Lock, User, Phone, MapPin } from 'lucide-react';
+import Link from 'next/link';
+import { LogoMark } from '@/components/brand/Logo';
 import { getErrorMessage } from '@/lib/errors';
 
 export default function AuthPage() {
@@ -59,12 +61,12 @@ export default function AuthPage() {
 
   return (
     <div className="min-h-screen bg-zinc-50 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-      <div className={`${isLogin ? 'max-w-md' : 'max-w-xl'} w-full space-y-8 bg-white p-8 rounded-[2.5rem] shadow-2xl shadow-zinc-200 border border-zinc-100 transition-all duration-300`}>
+      <div className={`${isLogin ? 'max-w-md' : 'max-w-xl'} w-full space-y-8 bg-white p-8 rounded-[2.5rem] shadow-2xl shadow-zinc-200 border border-zinc-100 transition-all duration-300 animate-fade-up`}>
         {/* Header */}
         <div className="text-center space-y-2">
-          <div className="inline-flex p-3 bg-black rounded-2xl mb-4">
-            <Car className="w-8 h-8 text-white" />
-          </div>
+          <Link href="/" aria-label="Safari home" className="inline-flex mb-4">
+            <LogoMark size={56} tone="dark" animate />
+          </Link>
           <h2 className="text-3xl font-extrabold text-zinc-900 tracking-tight">
             {isLogin ? 'Welcome back' : 'Create account'}
           </h2>

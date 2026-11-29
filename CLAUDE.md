@@ -23,6 +23,9 @@ Full-stack ride-hailing app: Next.js client, Spring Boot API, FastAPI fare-predi
 - The server decides money. The booking `bill` is computed server-side by `FarePricingService` (ML model, falling back to per-km rate) and never taken from the client. The client tier map `ML_VEHICLE_TYPE` in `client/src/services/FareService.ts` must match the map in `FarePricingService`.
 - The JWT filter must not throw: invalid tokens continue unauthenticated.
 - Client auth guards must wait for `useAuthHydrated()` (in `store/useAuthStore.ts`) before redirecting. Otherwise refreshing a protected page logs the user out.
+- Brand: the logo is `client/src/components/brand/Logo.tsx`. Its route geometry is duplicated in `client/src/app/icon.svg`, so keep the two in sync. README lockups are in `docs/brand/`.
+- Motion: CSS keyframes in `tailwind.config.ts` handle above-the-fold entrances (they run before hydration); `components/motion/Reveal.tsx` handles scroll reveals. `app/template.tsx` may only animate opacity, because a transform would break the fixed Navbar. Everything must respect reduced motion (the `globals.css` media query plus `MotionConfig`).
+- In JSX text, write apostrophes as `’` rather than `&apos;`. With the entity, the space after a preceding `{expr}` disappeared from the rendered text.
 - Money uses `Float`, which is legacy. Don't widen its use; prefer `BigDecimal` for anything new.
 
 ## Working style

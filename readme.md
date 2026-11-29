@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.png">
+    <img src="docs/brand/logo-light.png" alt="Safari" height="64">
+  </picture>
+</p>
+
 # Safari — Premium Ride-Hailing Platform
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=next.js)](https://nextjs.org/)
@@ -55,7 +62,7 @@ Safari bridges rider-facing UX with the backend logistics of a cab platform — 
 - **Admin Dashboard** — manage users and drivers (add/edit/delete), with role-based access control (`ROLE_USER` / `ROLE_ADMIN`) enforced on both the API and the UI.
 - **JWT Authentication** — stateless auth with signed tokens, ownership checks on every booking action (a user can only see/modify their own bookings; admins can manage all).
 - **Card Payments** — validated card checkout flow with a mock payment/wallet-processing service.
-- **Modern UI** — Next.js App Router, Tailwind CSS, and Framer Motion for a smooth, animated booking experience.
+- **Modern UI** — Next.js App Router, Tailwind CSS, and Framer Motion: an animated brand mark (the "S" is a route from pickup to drop-off), hero entrance, scroll-reveal sections, smooth FAQ accordions and route fades. All motion respects the OS *reduce motion* setting.
 
 ---
 

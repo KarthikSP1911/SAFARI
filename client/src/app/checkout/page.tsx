@@ -399,7 +399,7 @@ function CheckoutPageInner() {
                         <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex items-start gap-3">
                           <Info className="w-4 h-4 text-amber-600 mt-0.5" />
                           <p className="text-xs text-amber-800 leading-relaxed font-medium">
-                            Your balance is {formatCurrency(rideDetails.bill - wallet.balance)} short. We&apos;ll automatically add the difference if you proceed with Card/UPI.
+                            Your balance is {formatCurrency(rideDetails.bill - wallet.balance)} short. We’ll automatically add the difference if you proceed with Card/UPI.
                           </p>
                         </div>
                       )}
@@ -470,7 +470,7 @@ function CheckoutPageInner() {
 
               {/* Compliance note */}
               <p className="text-[10px] text-zinc-400 text-center font-medium leading-relaxed">
-                By completing this payment, you agree to safari&apos;s <span className="underline">Terms of Service</span> and <span className="underline">Refund Policy</span>.
+                By completing this payment, you agree to safari’s <span className="underline">Terms of Service</span> and <span className="underline">Refund Policy</span>.
               </p>
             </div>
           </div>
