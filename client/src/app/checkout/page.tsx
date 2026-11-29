@@ -22,7 +22,7 @@ import Link from 'next/link';
 import api from '@/lib/api';
 import { BookingService } from '@/services/BookingService';
 import { WalletService, Wallet as WalletType } from '@/services/WalletService';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, useAuthHydrated } from '@/store/useAuthStore';
 import { getErrorMessage } from '@/lib/errors';
 import { formatCurrency } from '@/lib/currency';
 
@@ -44,6 +44,7 @@ function CheckoutPageInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { isAuthenticated } = useAuthStore();
+  const hydrated = useAuthHydrated();
   const bookingId = Number(searchParams.get('bookingId'));
   // Query-string values are shown only as a loading placeholder - the amount
   // actually charged always comes from the server-fetched booking below.
@@ -71,23 +72,7 @@ function CheckoutPageInner() {
     bill: placeholderAmount
   });
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/auth');
-      return;
-    }
-    fetchWallet();
-    if (bookingId) {
-      fetchBooking();
-    } else {
-      // No booking to fetch - nothing to wait on.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setIsLoadingBooking(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAuthenticated]);
-
-  const fetchBooking = async () => {
+  async function fetchBooking() {
     try {
       const data = await BookingService.getBookingById(bookingId);
       setRideDetails({
@@ -104,7 +89,7 @@ function CheckoutPageInner() {
     }
   };
 
-  const fetchWallet = async () => {
+  async function fetchWallet() {
     try {
       const data = await WalletService.getMyWallet();
       setWallet(data);
@@ -114,6 +99,26 @@ function CheckoutPageInner() {
       setIsLoadingWallet(false);
     }
   };
+
+  useEffect(() => {
+    // Wait for the persisted session to load before deciding to redirect.
+    if (!hydrated) return;
+    if (!isAuthenticated) {
+      router.push('/auth');
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the setState happens in the async loader
+    fetchWallet();
+    if (bookingId) {
+      fetchBooking();
+    } else {
+      // No booking to fetch - nothing to wait on.
+      setIsLoadingBooking(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hydrated, isAuthenticated]);
+
+
 
   const handleTopUp = async () => {
     setIsProcessing(true);
@@ -394,7 +399,7 @@ function CheckoutPageInner() {
                         <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex items-start gap-3">
                           <Info className="w-4 h-4 text-amber-600 mt-0.5" />
                           <p className="text-xs text-amber-800 leading-relaxed font-medium">
-                            Your balance is {formatCurrency(rideDetails.bill - wallet.balance)} short. We'll automatically add the difference if you proceed with Card/UPI.
+                            Your balance is {formatCurrency(rideDetails.bill - wallet.balance)} short. We&apos;ll automatically add the difference if you proceed with Card/UPI.
                           </p>
                         </div>
                       )}
@@ -465,7 +470,7 @@ function CheckoutPageInner() {
 
               {/* Compliance note */}
               <p className="text-[10px] text-zinc-400 text-center font-medium leading-relaxed">
-                By completing this payment, you agree to safari's <span className="underline">Terms of Service</span> and <span className="underline">Refund Policy</span>.
+                By completing this payment, you agree to safari&apos;s <span className="underline">Terms of Service</span> and <span className="underline">Refund Policy</span>.
               </p>
             </div>
           </div>

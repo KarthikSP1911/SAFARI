@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Navbar } from '@/components/shared/Navbar';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, useAuthHydrated } from '@/store/useAuthStore';
 import { UserService, Wallet, Transaction } from '@/services/UserService';
 import { BookingService, Booking } from '@/services/BookingService';
 import { useRouter } from 'next/navigation';
@@ -18,6 +18,7 @@ const MAX_TOPUP_AMOUNT = 50000;
 
 export default function ProfilePage() {
   const { user, isAuthenticated } = useAuthStore();
+  const hydrated = useAuthHydrated();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<ActiveTab>('details');
   const [wallet, setWallet] = useState<Wallet | null>(null);
@@ -28,15 +29,7 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/auth');
-      return;
-    }
-    loadData();
-  }, [isAuthenticated]);
-
-  const loadData = async () => {
+  async function loadData() {
     setIsLoading(true);
     try {
       const [walletData, bookingsData] = await Promise.all([
@@ -55,6 +48,18 @@ export default function ProfilePage() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    // Wait for the persisted session to load before deciding to redirect.
+    if (!hydrated) return;
+    if (!isAuthenticated) {
+      router.push('/auth');
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the setState happens in the async loader
+    loadData();
+  }, [hydrated, isAuthenticated]);
+
 
   const handleToggleWallet = async () => {
     try {
@@ -342,7 +347,7 @@ export default function ProfilePage() {
                         {bookings.length === 0 ? (
                           <div className="text-center py-20 bg-slate-50 rounded-[24px] border-2 border-dashed border-slate-200">
                             <Car className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                            <p className="text-slate-500 font-medium">You haven't booked any rides yet.</p>
+                            <p className="text-slate-500 font-medium">You haven&apos;t booked any rides yet.</p>
                           </div>
                         ) : (
                           <div className="space-y-4">

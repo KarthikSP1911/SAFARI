@@ -69,7 +69,7 @@ public class WalletControllerTest {
     @DisplayName("Wallet can be created")
     public void testCreateWallet_WhenValidEmailPassed_shouldReturnWalletEnity() throws Exception {
         Mockito.when(walletServices.createWallet(anyString())).thenReturn(responseWallet);
-        RequestBuilder builder = MockMvcRequestBuilders.post("/WALLET/createWallet").param("email", "ankit@gmail.com")
+        RequestBuilder builder = MockMvcRequestBuilders.post("/wallet/createWallet").param("email", "ankit@gmail.com")
                 .contentType(MediaType.APPLICATION_JSON_VALUE);
 
         MvcResult mvcResult = mockMvc.perform(builder).andExpect(status().isCreated()).andReturn();
@@ -92,8 +92,8 @@ public class WalletControllerTest {
         responseWallet.setBalance(10.0f);
         Mockito.when(walletServices.addMoney(anyInt(), anyFloat())).thenReturn(responseWallet);
 
-        RequestBuilder requestBuilder = MockMvcRequestBuilders.post("/WALLET/addMoney")
-                .param("amount", "10") // remove double quotes
+        RequestBuilder requestBuilder = MockMvcRequestBuilders.post("/wallet/add")
+                .content("{\"amount\": 10}")
                 .principal(auth)
                 .contentType(MediaType.APPLICATION_JSON_VALUE);
 
@@ -112,7 +112,7 @@ public class WalletControllerTest {
         Mockito.when(userService.getUserDetailsByEmail(auth.getName())).thenReturn(user);
         responseWallet.setStatus(WalletStatus.Inactive);
         Mockito.when(walletServices.changeStatus(anyInt())).thenReturn(responseWallet);
-        RequestBuilder requestBuilder = MockMvcRequestBuilders.patch("/WALLET/changeStatus").principal(auth)
+        RequestBuilder requestBuilder = MockMvcRequestBuilders.patch("/wallet/changeStatus").principal(auth)
                 .contentType(MediaType.APPLICATION_JSON_VALUE);
         MvcResult mvcResult = mockMvc.perform(requestBuilder).andExpect(status().isAccepted()).andReturn();
         String responseBodyAsString = mvcResult.getResponse().getContentAsString();
@@ -127,8 +127,9 @@ public class WalletControllerTest {
     @DisplayName("Wallet object can be find")
     public void testGetWallet_WhenValidWalletIdProvided_ThenReturnsWalletObject() throws Exception {
         Mockito.when(walletServices.getWallet(anyInt())).thenReturn(responseWallet);
+        Mockito.when(userService.getUserDetailsByEmail(auth.getName())).thenReturn(user);
 
-        RequestBuilder requestBuilder = MockMvcRequestBuilders.get("/WALLET/getWallet/{wid}", 1)
+        RequestBuilder requestBuilder = MockMvcRequestBuilders.get("/wallet/getWallet/{wid}", 1).principal(auth)
                 .contentType(MediaType.APPLICATION_JSON_VALUE);
         MvcResult mvcResult = mockMvc.perform(requestBuilder).andExpect(status().isAccepted()).andReturn();
         String responseBodyAsString = mvcResult.getResponse().getContentAsString();
@@ -145,7 +146,7 @@ public class WalletControllerTest {
     public void testGetLoggedUserWallet() throws Exception {
         Mockito.when(walletServices.getLoggedUserWallet(anyString())).thenReturn(responseWallet);
 
-        RequestBuilder requestBuilder = MockMvcRequestBuilders.get("/WALLET/WalletDetails").principal(auth)
+        RequestBuilder requestBuilder = MockMvcRequestBuilders.get("/wallet/WalletDetails").principal(auth)
                 .contentType(MediaType.APPLICATION_JSON_VALUE);
         MvcResult mvcResult = mockMvc.perform(requestBuilder).andExpect(status().isAccepted()).andReturn();
         String responseBodyAsString = mvcResult.getResponse().getContentAsString();
@@ -163,7 +164,7 @@ public class WalletControllerTest {
         auth = new UsernamePasswordAuthenticationToken(null, null);
         Mockito.when(walletServices.getLoggedUserWallet(anyString())).thenReturn(responseWallet);
 
-        RequestBuilder requestBuilder = MockMvcRequestBuilders.get("/WALLET/WalletDetails").principal(auth)
+        RequestBuilder requestBuilder = MockMvcRequestBuilders.get("/wallet/WalletDetails").principal(auth)
                 .contentType(MediaType.APPLICATION_JSON_VALUE);
         MvcResult mvcResult = mockMvc.perform(requestBuilder)
                 .andExpect(result -> Assertions.assertTrue(result.getResolvedException() instanceof WalletException))

@@ -75,10 +75,6 @@ export default function BookingPage() {
   const [expandedCarId, setExpandedCarId] = useState<string | null>(null);
   const router = useRouter();
 
-  useEffect(() => {
-    setBookingError('');
-  }, [selectedCarType]);
-
   // Fetch AI fare predictions (with SHAP explainability) for every car tier
   // once a route is selected, so the ride list can show model-driven pricing.
   useEffect(() => {
@@ -319,6 +315,7 @@ export default function BookingPage() {
                           <button
                             onClick={() => {
                               setCarType(car.id, getFare(car.id, car.perKmRate));
+                              setBookingError('');
                               setExpandedCarId(car.id);
                             }}
                             className={`group relative flex items-center justify-between p-4 rounded-[16px] border-[3px] transition-all duration-200 text-left w-full ${selectedCarType === car.id
@@ -474,13 +471,13 @@ function FareBreakdown({
         })}
       </div>
       <p className="mt-3 text-[10px] text-slate-400 font-medium">
-        Base fare ₹{explanation.baseValue.toFixed(0)} adjusted by the factors above · powered by Safari's fare prediction model
+        Base fare ₹{explanation.baseValue.toFixed(0)} adjusted by the factors above · powered by Safari&apos;s fare prediction model
       </p>
     </motion.div>
   );
 }
 
-function Info(props: any) {
+function Info(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg {...props} fill="none" viewBox="0 0 24 24" stroke="currentColor">
       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />

@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Navbar } from '@/components/shared/Navbar';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, useAuthHydrated } from '@/store/useAuthStore';
 import { DriverService, Driver } from '@/services/DriverService';
 import Link from 'next/link';
 import { CheckCircle, AlertTriangle, ArrowLeft } from 'lucide-react';
@@ -21,6 +21,7 @@ export default function EditDriverPage() {
   const email = decodeURIComponent(params.email as string);
   const router = useRouter();
   const { user, isAuthenticated } = useAuthStore();
+  const hydrated = useAuthHydrated();
 
   const [formData, setFormData] = useState({
     driverName: '',
@@ -34,21 +35,7 @@ export default function EditDriverPage() {
 
   const isAdmin = user?.role === 'ROLE_ADMIN';
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/auth');
-      return;
-    }
-    if (!isAdmin) {
-      router.push('/');
-      return;
-    }
-    prefillDriver();
-  }, [isAuthenticated, isAdmin]);
-
-  // Pre-fill: fetch the full driver list and find by email.
-  // The backend exposes GET /ADMIN/drivers (list); no single-driver GET endpoint in legacy code.
-  const prefillDriver = async () => {
+  async function prefillDriver() {
     setIsLoading(true);
     setError('');
     try {
@@ -69,6 +56,24 @@ export default function EditDriverPage() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    // Wait for the persisted session to load before deciding to redirect.
+    if (!hydrated) return;
+    if (!isAuthenticated) {
+      router.push('/auth');
+      return;
+    }
+    if (!isAdmin) {
+      router.push('/');
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the setState happens in the async loader
+    prefillDriver();
+  }, [hydrated, isAuthenticated, isAdmin]);
+
+  // Pre-fill: fetch the full driver list and find by email.
+  // The backend exposes GET /ADMIN/drivers (list); no single-driver GET endpoint in legacy code.
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Navbar } from '@/components/shared/Navbar';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, useAuthHydrated } from '@/store/useAuthStore';
 import { DriverService } from '@/services/DriverService';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -11,6 +11,7 @@ import { getErrorMessage } from '@/lib/errors';
 
 export default function AddDriverPage() {
   const { user, isAuthenticated } = useAuthStore();
+  const hydrated = useAuthHydrated();
   const router = useRouter();
   const isAdmin = user?.role === 'ROLE_ADMIN';
 
@@ -31,10 +32,12 @@ export default function AddDriverPage() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    // Wait for the persisted session to load before deciding to redirect.
+    if (!hydrated) return;
     if (!isAuthenticated || !isAdmin) {
       router.push('/auth');
     }
-  }, [isAuthenticated, isAdmin, router]);
+  }, [hydrated, isAuthenticated, isAdmin, router]);
 
   if (!isAuthenticated || !isAdmin) {
     return null;
@@ -130,7 +133,7 @@ export default function AddDriverPage() {
                   <input
                     type={type}
                     placeholder={placeholder}
-                    value={(formData as any)[id]}
+                    value={(formData as unknown as Record<string, string>)[id]}
                     onChange={(e) => updateField(id, e.target.value)}
                     required
                     className="w-full bg-zinc-100 rounded-[8px] h-[56px] px-4 text-[16px] outline-none hover:bg-zinc-200 transition-colors"

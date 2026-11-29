@@ -9,6 +9,32 @@
 
 **Safari** is a full-stack ride-hailing platform in the spirit of Uber/Ola — a Next.js client, a Spring Boot backend, and a FastAPI microservice that predicts ride fares with explainable ML. It covers the full loop: search a route, get an AI-priced quote with a transparent fare breakdown, book, pay, and manage the fleet from an admin dashboard.
 
+[![CI](https://github.com/KarthikSP1911/SAFARI/actions/workflows/maven.yml/badge.svg)](https://github.com/KarthikSP1911/SAFARI/actions/workflows/maven.yml)
+
+---
+
+## Demo
+
+![Safari walkthrough: sign in, AI-priced booking with SHAP breakdown, wallet checkout, admin dashboard](docs/media/safari-demo.gif)
+
+**[▶ Watch the full-quality walkthrough (MP4, 1 min)](docs/media/safari-demo.mp4)**
+
+The walkthrough was recorded against a local instance seeded with synthetic demo accounts and drivers.
+
+### Screenshots
+
+| Landing page | AI fares with SHAP explanation |
+|---|---|
+| ![Landing page](docs/screenshots/01-home.png) | ![Per-tier AI fares and SHAP fare breakdown](docs/screenshots/04-book-fares.png) |
+| **Plan a ride** | **Checkout (server-priced)** |
+| ![Pickup and drop-off entry](docs/screenshots/03-book-search.png) | ![Checkout with wallet payment](docs/screenshots/05-checkout.png) |
+| **Wallet transactions** | **Sign in** |
+| ![Profile transaction history](docs/screenshots/06-profile.png) | ![Sign-in page](docs/screenshots/02-auth.png) |
+| **Admin: users** | **Admin: driver fleet** |
+| ![Admin user management](docs/screenshots/07-admin-users.png) | ![Admin driver management](docs/screenshots/08-admin-drivers.png) |
+
+<p align="center"><img src="docs/screenshots/09-mobile-home.png" alt="Mobile landing page" width="260"></p>
+
 ---
 
 ## Overview
@@ -23,7 +49,7 @@ Safari bridges rider-facing UX with the backend logistics of a cab platform — 
 
 ## Key Features
 
-- **AI Fare Prediction + Explainability** — a trained regression model predicts fare per ride, with a live SHAP breakdown showing exactly which factors (distance, surge, time of day, vehicle type, etc.) drove the price.
+- **AI Fare Prediction + Explainability** — a trained regression model predicts fare per ride, with a live SHAP breakdown showing exactly which factors (distance, surge, time of day, vehicle type, etc.) drove the price. The backend prices the booking with the same model, so the rider pays the fare they were quoted (falling back to the driver's per-km rate if the ML service is unavailable).
 - **Seamless Booking Flow** — pickup/dropoff selection, live per-tier pricing (Go / XL / Premier), and a booking → checkout → confirmation flow.
 - **Wallet System** — cashless in-app wallet with balance, top-up, and transaction history, integrated into checkout.
 - **Admin Dashboard** — manage users and drivers (add/edit/delete), with role-based access control (`ROLE_USER` / `ROLE_ADMIN`) enforced on both the API and the UI.
@@ -100,7 +126,8 @@ graph TD
     UI <--> Store
     UI <--> Services
     Services -->|REST, JWT| Auth
-    Services -->|fare prediction| Predict
+    Services -->|fare quote + SHAP| Predict
+    Core -->|authoritative fare| Predict
     Auth <--> Core
     Auth <--> Payment
     Predict <--> Model
@@ -108,8 +135,8 @@ graph TD
     Payment <--> DB
 ```
 
-1. **Client** — server-rendered Next.js app; calls the Spring Boot API for auth/bookings/wallet and the FastAPI service directly for fare prediction.
-2. **Backend** — owns business logic (bookings, drivers, users, wallet) and enforces authorization: JWT-based stateless auth, with per-request ownership checks so users can't act on each other's data.
+1. **Client** — server-rendered Next.js app; calls the Spring Boot API for auth/bookings/wallet and the FastAPI service directly for fare quotes and SHAP explanations.
+2. **Backend** — owns business logic (bookings, drivers, users, wallet) and enforces authorization: JWT-based stateless auth, with per-request ownership checks so users can't act on each other's data. When a ride is booked it calls the ML service itself to compute the authoritative fare.
 3. **ML Service** — stateless FastAPI microservice; loads a pre-trained pipeline once at startup and serves `/predict`, returning a fare plus a ranked SHAP feature-contribution breakdown.
 4. **Database** — a single PostgreSQL instance holding Users, Drivers, Cars, CabBookings, Wallets, and Transactions.
 
@@ -137,6 +164,7 @@ Safari-main/
 │   ├── src/services/            # API integration layer
 │   ├── src/store/                # Zustand global state
 │   └── src/lib/                 # Axios clients, error/currency helpers
+├── docs/                        # README screenshots and demo video
 ├── ml-service/                  # FastAPI fare-prediction microservice
 │   ├── app.py                   # /predict endpoint (fare + SHAP explanation)
 │   ├── Cab Services ML/         # Training notebooks, preprocessing, trained model artifacts
@@ -199,6 +227,7 @@ Runs at `http://localhost:3000`.
 | `spring.datasource.username` / `password` | DB credentials | — required |
 | `jwt.secret` (env: `JWT_SECRET`) | JWT signing secret — **must** be a real random secret in any real deployment, never committed | — required |
 | `app.cors.allowed-origins` (env: `CORS_ALLOWED_ORIGINS`) | Comma-separated list of origins allowed to call the API with credentials | `http://localhost:3000` |
+| `app.ml.base-url` (env: `ML_API_URL`) | FastAPI service the backend uses to price bookings; empty disables it (per-km rate only) | `http://localhost:8000` |
 
 > `application.properties` is gitignored on purpose — it holds real DB credentials and the JWT secret. Copy `application.properties.example` and fill in your own values; never commit the real file.
 
@@ -212,7 +241,7 @@ Runs at `http://localhost:3000`.
 
 ## Usage
 
-1. **Sign up / log in** — register as a rider; admin accounts are provisioned separately (not self-selectable at signup).
+1. **Sign up / log in** — register as a rider. Public sign-up always creates a `ROLE_USER`; an admin account can only be created by an existing admin (an authenticated admin calling `POST /users` with `"role": "admin"`) or directly in the database.
 2. **Book a ride** — enter pickup/dropoff, review AI-predicted fares per tier (Go / XL / Premier), expand "AI Priced" on any tier to see its SHAP fare breakdown, then confirm.
 3. **Checkout** — pay via card or wallet; the charged amount is always the server-computed booking total, never a client-editable value.
 4. **Wallet** — top up and review transaction history from the profile page.
@@ -224,6 +253,9 @@ Runs at `http://localhost:3000`.
 
 - JWT-based stateless auth; tokens are signed with a secret sourced from config/env, never hardcoded.
 - Booking endpoints enforce **ownership**: a user can only view/update/cancel/complete their own bookings; admins can act on any.
+- Wallets are also ownership-checked: a user can only read their own wallet by id.
+- Admin-only routes (`/admin/**`, `/users/**`, `/rides/admin/**`) require `ROLE_ADMIN` in the API itself, and public sign-up cannot assign itself a role. Both are covered by `SecurityRulesTest`.
+- An expired or invalid token never breaks a request: the request simply continues unauthenticated and protected routes reject it.
 - CORS is restricted to an explicit origin allow-list (not a wildcard).
 - Card PINs are compared via `PasswordEncoder`, never in plaintext.
 - Server-side validation (`@Valid` + Bean Validation) on request bodies; the client never dictates a payment amount — the server-fetched booking total is the single source of truth for what gets charged.
@@ -239,6 +271,9 @@ This is a portfolio/learning project, not a PCI-compliant payment system — car
 cd backend
 ./mvnw test
 ```
+Tests run against an in-memory H2 database (`src/test/resources/application.properties`), so no PostgreSQL instance or local secrets are needed. They cover the security rules, the booking flow and ML pricing with its fallback.
+
+GitHub Actions (`.github/workflows/maven.yml`) runs the backend tests and the client type check, lint and build on every push and pull request to `main`.
 
 **Frontend**
 ```bash

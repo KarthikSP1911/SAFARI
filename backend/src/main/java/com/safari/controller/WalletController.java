@@ -109,8 +109,18 @@ public class WalletController {
      * @return The wallet details
      */
     @GetMapping("/getWallet/{wid}")
-    public ResponseEntity<Wallet> getWallet(@PathVariable("wid") Integer wid) {
+    public ResponseEntity<Wallet> getWallet(@PathVariable("wid") Integer wid, Authentication auth) {
 
+        // Wallet ids are sequential, so without this check any user could read any
+        // other user's balance and transaction history by guessing ids.
+        boolean isAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        if (!isAdmin) {
+            Wallet own = userService.getUserDetailsByEmail(auth.getName()).getWallet();
+            if (own == null || !own.getWalletId().equals(wid)) {
+                throw new WalletException("You are not authorized to view this wallet");
+            }
+        }
         Wallet wallet = wService.getWallet(wid);
         return new ResponseEntity<>(wallet, HttpStatus.ACCEPTED);
     }

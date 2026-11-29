@@ -104,7 +104,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorDetails> methodArgumentNotValidExceptionHandler(MethodArgumentNotValidException ex) {
         ErrorDetails err = new ErrorDetails();
         err.setTimeStamp(LocalDateTime.now());
-        err.setMessage(ex.getLocalizedMessage());
         String description = ex.getBindingResult().getFieldErrors().stream()
                 .map(fe -> fe.getField() + ": " + fe.getDefaultMessage())
                 .collect(Collectors.joining("; "));
@@ -113,7 +112,11 @@ public class GlobalExceptionHandler {
                     .map(oe -> oe.getDefaultMessage())
                     .collect(Collectors.joining("; "));
         }
-        err.setDescription(description.isEmpty() ? "Validation failed" : description);
+        // Use the readable field errors as the message: the raw exception text
+        // exposes internal method signatures, and the client displays `message`.
+        String readable = description.isEmpty() ? "Validation failed" : description;
+        err.setMessage(readable);
+        err.setDescription(readable);
         return new ResponseEntity<>(err, HttpStatus.BAD_REQUEST);
     }
 }

@@ -17,6 +17,7 @@ import com.safari.repository.CabBookingRepository;
 import com.safari.repository.UserRepository;
 import com.safari.service.RideManagementService;
 import com.safari.service.PaymentProcessingService;
+import com.safari.service.FarePricingService;
 
 @Service
 @Slf4j
@@ -37,7 +38,11 @@ public class RideManagementServiceImpl implements RideManagementService {
     @Autowired
     private PaymentProcessingService paymentService;
 
+    @Autowired
+    private FarePricingService farePricingService;
+
     @Override
+    @Transactional
     public CabBooking insertCabBooking(CabBooking cabbooking, String email) {
         if (cabbooking == null) {
             throw new CabBookingException("cabBooking object is null");
@@ -62,7 +67,8 @@ public class RideManagementServiceImpl implements RideManagementService {
         cabbooking.setFromDateTime(LocalDateTime.now());
         cabbooking.setToDateTime(LocalDateTime.now().plusMinutes(distanceInKm * 2L));
 
-        cabbooking.setBill(driver.getCar().getPerKmRate() * cabbooking.getDistanceInKm());
+        cabbooking.setBill(farePricingService.price(cabbooking.getCarType(), cabbooking.getDistanceInKm(),
+                driver.getCar().getPerKmRate()));
         // Mark the driver Booked immediately so a second concurrent booking
         // can't also match them while this ride is in progress.
         driver.setStatus(DriverStatus.Booked);
@@ -103,7 +109,8 @@ public class RideManagementServiceImpl implements RideManagementService {
         c.setToDateTime(LocalDateTime.now().plusMinutes(distanceInKm * 2L));
         c.setToLocation(cabbooking.getToLocation());
         c.setDistanceInKm(cabbooking.getDistanceInKm());
-        c.setBill(driver.getCar().getPerKmRate() * cabbooking.getDistanceInKm());
+        c.setBill(farePricingService.price(c.getCarType(), cabbooking.getDistanceInKm(),
+                driver.getCar().getPerKmRate()));
         return cabbookingrepo.save(c);
     }
 
