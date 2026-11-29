@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Navbar } from '@/components/shared/Navbar';
-import { useAuthStore } from '@/store/useAuthStore';
+import { useAuthStore, useAuthHydrated } from '@/store/useAuthStore';
 import { UserService, User } from '@/services/UserService';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -11,6 +11,7 @@ import { getErrorMessage } from '@/lib/errors';
 
 export default function AdminUsersPage() {
   const { user, isAuthenticated } = useAuthStore();
+  const hydrated = useAuthHydrated();
   const router = useRouter();
   const [users, setUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -18,19 +19,7 @@ export default function AdminUsersPage() {
 
   const isAdmin = user?.role === 'ROLE_ADMIN';
 
-  useEffect(() => {
-    if (!isAuthenticated) {
-      router.push('/auth');
-      return;
-    }
-    if (!isAdmin) {
-      router.push('/');
-      return;
-    }
-    loadUsers();
-  }, [isAuthenticated, isAdmin]);
-
-  const loadUsers = async () => {
+  async function loadUsers() {
     setIsLoading(true);
     setError('');
     try {
@@ -42,6 +31,22 @@ export default function AdminUsersPage() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    // Wait for the persisted session to load before deciding to redirect.
+    if (!hydrated) return;
+    if (!isAuthenticated) {
+      router.push('/auth');
+      return;
+    }
+    if (!isAdmin) {
+      router.push('/');
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; the setState happens in the async loader
+    loadUsers();
+  }, [hydrated, isAuthenticated, isAdmin]);
+
 
   const handleDelete = async (email: string) => {
     if (!confirm(`Are you sure you want to delete user ${email}?`)) return;

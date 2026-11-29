@@ -64,7 +64,7 @@ public class DriverControllerTest {
     @DisplayName("Customer can be registered")
     public void testInsertDriverHandler_whenValidDetailsProvided_returnInsertedDriver() throws Exception {
         Mockito.when(userService.insertDriver(any(Driver.class))).thenReturn(usersResponse);
-        RequestBuilder requestBuilder = MockMvcRequestBuilders.post("/driver")
+        RequestBuilder requestBuilder = MockMvcRequestBuilders.post("/admin/driver")
                 .contentType(MediaType.APPLICATION_JSON_VALUE)
                 .content(new ObjectMapper().writeValueAsString(usersRequest));
 

@@ -77,12 +77,20 @@ public class UserController {
      * @return The inserted user.
      */
     @PostMapping("/users")
-    public ResponseEntity<Users> saveCustomerHandler(@Valid @RequestBody Users user) {
-        if (user.getRole() == null || user.getRole().isBlank()) {
-            throw new UsersException("Role is required");
+    public ResponseEntity<Users> saveCustomerHandler(@Valid @RequestBody Users user, Authentication auth) {
+        // This endpoint is public (self sign-up), so a client-supplied role must not
+        // be trusted: anyone could otherwise register themselves as an admin.
+        // Only an already-authenticated admin may create a user with another role.
+        boolean callerIsAdmin = auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        String requestedRole = user.getRole() == null ? "" : user.getRole().trim().toUpperCase();
+        if (requestedRole.startsWith("ROLE_")) {
+            requestedRole = requestedRole.substring("ROLE_".length());
         }
+        String role = callerIsAdmin && "ADMIN".equals(requestedRole) ? "ADMIN" : "USER";
+
         user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setRole("ROLE_" + user.getRole().toUpperCase());
+        user.setRole("ROLE_" + role);
         Users users = userService.registerCustomer(user);
         return new ResponseEntity<>(users, HttpStatus.ACCEPTED);
     }

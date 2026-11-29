@@ -1,3 +1,4 @@
+import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 
@@ -39,3 +40,18 @@ export const useAuthStore = create<AuthState>()(
     }
   )
 );
+
+/**
+ * True once the persisted session has been read from localStorage *and* the
+ * component is rendering with client state. On a direct page load (refresh,
+ * bookmark, shared link) the first client render reuses the server snapshot,
+ * where `isAuthenticated` is always false; auth guards must wait for this
+ * before redirecting, or every refresh of a protected page logs the user out.
+ */
+export function useAuthHydrated(): boolean {
+  return useSyncExternalStore(
+    (onChange) => useAuthStore.persist.onFinishHydration(onChange),
+    () => useAuthStore.persist.hasHydrated(),
+    () => false,
+  );
+}

@@ -51,8 +51,8 @@ public class CabBooking {
     @NotNull(message = "Distance cannot be null")
     private Float distanceInKm;
 
-    // @DecimalMin("0.0")
-    @NotNull(message = "Bill cannot be null")
+    // Always computed server-side (driver's per-km rate x distance); any
+    // client-supplied value is overwritten, so it must not be required on input.
     private Float bill;
 
     @JsonIgnore

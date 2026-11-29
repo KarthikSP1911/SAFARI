@@ -59,19 +59,18 @@ public class AppConfig {
                     });
                 })
 
+                // First match wins, so the narrower admin-only rules must come before
+                // the broad "/rides/**" and "/wallet/**" user rules. Paths are
+                // case-sensitive and must match the controller mappings exactly.
                 .authorizeHttpRequests(auth -> {
                     auth
-                            .requestMatchers("/swagger-ui*/**", "/v3/api-docs/**").permitAll()
+                            .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                             .requestMatchers(HttpMethod.POST, "/users", "/auth/login").permitAll()
-                            .requestMatchers(HttpMethod.POST, "/ADMIN/driver").permitAll()
-                            .requestMatchers(HttpMethod.DELETE, "/ADMIN/driver").hasRole("ADMIN")
-                            .requestMatchers("/users/**", "/hello", "/ADMIN/**").hasRole("ADMIN")
-                            .requestMatchers("/rides/**", "/cabBooking/**", "cabBooking", "/wallet/**")
+                            .requestMatchers("/admin/**", "/users", "/users/**", "/rides/admin/**",
+                                    "/wallet/createWallet")
+                            .hasRole("ADMIN")
+                            .requestMatchers("/rides", "/rides/**", "/wallet/**", "/payment/**", "/card/**", "/signIn")
                             .hasAnyRole("ADMIN", "USER")
-                            .requestMatchers(HttpMethod.PATCH, "/users/**", "/wallet/**").hasAnyRole("ADMIN", "USER")
-                            .requestMatchers("/wallet/**").hasRole("USER")
-                            .requestMatchers(HttpMethod.GET, "/wallet/getWallet/**").hasRole("ADMIN")
-                            .requestMatchers("/payment/**", "/card/**").hasAnyRole("ADMIN", "USER")
                             .anyRequest().authenticated();
 
                 })

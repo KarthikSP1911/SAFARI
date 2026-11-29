@@ -55,21 +55,19 @@ public class JwtTokenValidatorFilter extends OncePerRequestFilter {
 
 				SecurityContextHolder.getContext().setAuthentication(auth);
 
-			} catch (BadCredentialsException e) {
-				throw e;
 			} catch (Exception e) {
-				throw new BadCredentialsException("Invalid Token received..");
+				// An expired, malformed or tampered token must not crash the request
+				// (that surfaced as an error response and also broke public endpoints
+				// such as /auth/login while a stale token was still stored client-side).
+				// Continue unauthenticated; the authorization rules then reject
+				// protected endpoints. (Previously /signIn was also skipped by this
+				// filter, so it could never be authenticated.)
+				SecurityContextHolder.clearContext();
 			}
 
 		}
 
 		filterChain.doFilter(request, response);
-	}
-
-	@Override
-	protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
-
-		return request.getServletPath().equals("/signIn");
 	}
 
 }

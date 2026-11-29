@@ -164,7 +164,7 @@ export default function LandingPage() {
                 <ShieldCheck className="w-[36px] h-[36px] text-black" />
                 <h3 className="text-[24px] font-bold">Your safety is our priority</h3>
                 <p className="text-[18px] text-zinc-600 leading-[1.5]">
-                  With every safety feature and every standard in our Community Guidelines, we're committed to helping to create a safe environment for our users.
+                  With every safety feature and every standard in our Community Guidelines, we&apos;re committed to helping to create a safe environment for our users.
                 </p>
                 <Link href="#" className="inline-block mt-[8px] text-[18px] font-medium text-black underline hover:text-zinc-600">
                   Read about our Community Guidelines
