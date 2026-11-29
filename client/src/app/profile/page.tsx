@@ -347,7 +347,7 @@ export default function ProfilePage() {
                         {bookings.length === 0 ? (
                           <div className="text-center py-20 bg-slate-50 rounded-[24px] border-2 border-dashed border-slate-200">
                             <Car className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                            <p className="text-slate-500 font-medium">You haven&apos;t booked any rides yet.</p>
+                            <p className="text-slate-500 font-medium">You haven’t booked any rides yet.</p>
                           </div>
                         ) : (
                           <div className="space-y-4">

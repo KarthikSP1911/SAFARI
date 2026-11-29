@@ -5,7 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/shared/Navbar';
 import { useBookingStore } from '@/store/useBookingStore';
-import { ShieldCheck, UserCheck, CreditCard, MapPin, Tag, Clock, Navigation, ChevronDown, Plus } from 'lucide-react';
+import { ShieldCheck, UserCheck, CreditCard, Tag, Clock, Navigation, Plus } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Logo } from '@/components/brand/Logo';
+import { Reveal, RevealGroup, RevealItem } from '@/components/motion/Reveal';
 
 
 export default function LandingPage() {
@@ -73,11 +76,11 @@ export default function LandingPage() {
 
                 </div>
 
-                <h1 className="text-[30px] md:text-[62px] leading-[1.1] font-[500] tracking-[-0.02em] mb-6">
+                <h1 className="text-[30px] md:text-[62px] leading-[1.1] font-[500] tracking-[-0.02em] mb-6 animate-fade-up">
                   Request a ride for now or later
                 </h1>
 
-                <div className="flex items-start gap-3 mb-8 text-[16px] text-zinc-600">
+                <div className="flex items-start gap-3 mb-8 text-[16px] text-zinc-600 animate-fade-up [animation-delay:90ms]">
                   <Tag className="w-[20px] h-[20px] text-green-700 mt-0.5 shrink-0" fill="currentColor" />
                   <div className="leading-[1.5]">
                     <span className="text-black font-medium">Special offers available for new riders</span>
@@ -85,20 +88,23 @@ export default function LandingPage() {
                   </div>
                 </div>
 
-                <button className="flex items-center gap-2 px-5 py-2.5 bg-zinc-100 hover:bg-zinc-200 rounded-full text-[16px] font-bold transition-colors mb-8">
+                <button className="flex items-center gap-2 px-5 py-2.5 bg-zinc-100 hover:bg-zinc-200 rounded-full text-[16px] font-bold transition-colors mb-8 animate-fade-up [animation-delay:180ms]">
                   <Clock className="w-5 h-5" />
                   Pickup now
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="m6 9 6 6 6-6" /></svg>
                 </button>
 
                 {/* Ride Request Card */}
-                <div className="max-w-[480px]">
+                <div className="max-w-[480px] animate-fade-up [animation-delay:270ms]">
                   <div className="flex">
                     {/* Left Icon Column */}
                     <div className="w-[32px] flex flex-col items-center pt-[18px] pb-[18px] mr-3">
-                      <div className="w-[8px] h-[8px] bg-black rounded-full shrink-0" />
-                      <div className="w-[1px] bg-black flex-1 my-1 opacity-100" />
-                      <div className="w-[8px] h-[8px] bg-black shrink-0" />
+                      <span className="relative flex w-[8px] h-[8px] shrink-0">
+                        <span className="absolute inset-0 rounded-full bg-emerald-500 animate-pulse-ring" />
+                        <span className="relative w-[8px] h-[8px] bg-black rounded-full" />
+                      </span>
+                      <div className="w-[1px] bg-black flex-1 my-1 origin-top animate-grow-y [animation-delay:600ms]" />
+                      <div className="w-[8px] h-[8px] bg-black shrink-0 animate-fade-in [animation-delay:1100ms]" />
                     </div>
 
                     {/* Input Column */}
@@ -130,7 +136,7 @@ export default function LandingPage() {
                   <div className="pt-6">
                     <button
                       onClick={handleSeePrice}
-                      className="h-[56px] px-8 bg-black hover:bg-zinc-800 text-white text-[18px] font-bold rounded-[8px] transition-colors ml-[44px]"
+                      className="h-[56px] px-8 bg-black hover:bg-zinc-800 hover:-translate-y-0.5 hover:shadow-uber-hover active:translate-y-0 active:scale-[0.98] text-white text-[18px] font-bold rounded-[8px] transition-all duration-200 ml-[44px]"
                     >
                       See prices
                     </button>
@@ -141,11 +147,11 @@ export default function LandingPage() {
 
             {/* Right Content */}
             <div className="w-full h-full flex items-start justify-end">
-              <div className="w-full max-w-[760px] aspect-square rounded-[16px] overflow-hidden">
+              <div className="w-full max-w-[760px] aspect-square rounded-[16px] overflow-hidden animate-fade-in [animation-delay:150ms]">
                 <img
                   src="/images/hero_professional_corporate.png"
                   alt="safari Ride"
-                  className="w-full h-full object-cover object-center"
+                  className="w-full h-full object-cover object-center animate-scale-in [animation-delay:150ms]"
                 />
               </div>
             </div>
@@ -157,22 +163,24 @@ export default function LandingPage() {
         {/* ------------------------------------------------------------ */}
         <section className="py-[80px] bg-white border-t border-zinc-200">
           <div className="max-w-[1300px] mx-auto px-6 lg:px-16">
-            <h2 className="text-[40px] md:text-[48px] font-bold tracking-tight mb-[48px]">Focused on safety, wherever you go</h2>
+            <Reveal>
+              <h2 className="text-[40px] md:text-[48px] font-bold tracking-tight mb-[48px]">Focused on safety, wherever you go</h2>
+            </Reveal>
 
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-[32px]">
-              <div className="space-y-[16px]">
-                <ShieldCheck className="w-[36px] h-[36px] text-black" />
+            <RevealGroup className="grid md:grid-cols-2 lg:grid-cols-3 gap-[32px]">
+              <RevealItem className="group space-y-[16px]">
+                <ShieldCheck className="w-[36px] h-[36px] text-black transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110" />
                 <h3 className="text-[24px] font-bold">Your safety is our priority</h3>
                 <p className="text-[18px] text-zinc-600 leading-[1.5]">
-                  With every safety feature and every standard in our Community Guidelines, we&apos;re committed to helping to create a safe environment for our users.
+                  With every safety feature and every standard in our Community Guidelines, we’re committed to helping to create a safe environment for our users.
                 </p>
                 <Link href="#" className="inline-block mt-[8px] text-[18px] font-medium text-black underline hover:text-zinc-600">
                   Read about our Community Guidelines
                 </Link>
-              </div>
+              </RevealItem>
 
-              <div className="space-y-[16px]">
-                <UserCheck className="w-[36px] h-[36px] text-black" />
+              <RevealItem className="group space-y-[16px]">
+                <UserCheck className="w-[36px] h-[36px] text-black transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110" />
                 <h3 className="text-[24px] font-bold">We set the standard</h3>
                 <p className="text-[18px] text-zinc-600 leading-[1.5]">
                   Every rider and driver must agree to our Community Guidelines. We hold everyone accountable for their behavior.
@@ -180,10 +188,10 @@ export default function LandingPage() {
                 <Link href="#" className="inline-block mt-[8px] text-[18px] font-medium text-black underline hover:text-zinc-600">
                   See all safety features
                 </Link>
-              </div>
+              </RevealItem>
 
-              <div className="space-y-[16px]">
-                <CreditCard className="w-[36px] h-[36px] text-black" />
+              <RevealItem className="group space-y-[16px]">
+                <CreditCard className="w-[36px] h-[36px] text-black transition-transform duration-300 group-hover:-translate-y-1 group-hover:scale-110" />
                 <h3 className="text-[24px] font-bold">Cashless payments</h3>
                 <p className="text-[18px] text-zinc-600 leading-[1.5]">
                   Pay securely with your saved cards or wallet. No need to carry cash or worry about exact change.
@@ -191,8 +199,8 @@ export default function LandingPage() {
                 <Link href="#" className="inline-block mt-[8px] text-[18px] font-medium text-black underline hover:text-zinc-600">
                   Add a payment method
                 </Link>
-              </div>
-            </div>
+              </RevealItem>
+            </RevealGroup>
           </div>
         </section>
 
@@ -201,44 +209,49 @@ export default function LandingPage() {
         {/* ------------------------------------------------------------ */}
         <section className="py-[80px] bg-zinc-100">
           <div className="max-w-[1300px] mx-auto px-6 lg:px-16">
-            <h2 className="text-[40px] md:text-[48px] font-bold tracking-tight mb-[48px]">Ride with safari</h2>
+            <Reveal>
+              <h2 className="text-[40px] md:text-[48px] font-bold tracking-tight mb-[48px]">Ride with safari</h2>
+            </Reveal>
 
-            <div className="grid md:grid-cols-3 gap-[24px]">
+            <RevealGroup className="grid md:grid-cols-3 gap-[24px]">
               {[
                 { name: 'safari Go', desc: 'Affordable everyday rides', img: '/images/safari_go_car.png' },
                 { name: 'safari XL', desc: 'Comfortable rides for groups up to 6', img: '/images/safari_xl_suv.png' },
                 { name: 'safari Premier', desc: 'Premium rides in luxury cars', img: '/images/safari_premier_luxury.png' },
               ].map((car) => (
-                <div
+                <RevealItem
                   key={car.name}
-                  className="bg-white flex flex-col justify-between cursor-pointer hover:-translate-y-1 hover:shadow-uber-hover transition-all duration-300 overflow-hidden rounded-[12px]"
+                  className="group bg-white flex flex-col justify-between cursor-pointer hover:-translate-y-1 hover:shadow-uber-hover transition-[transform,box-shadow] duration-300 overflow-hidden rounded-[12px]"
                 >
                   <div className="p-[28px]">
                     <h3 className="text-[28px] font-bold">{car.name}</h3>
                     <p className="text-[18px] text-zinc-600 mt-[8px]">{car.desc}</p>
                   </div>
-                  <div className="w-full h-[220px] mt-auto">
-                    <img src={car.img} alt={car.name} className="w-full h-full object-cover" />
+                  <div className="w-full h-[220px] mt-auto overflow-hidden">
+                    <img src={car.img} alt={car.name} className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105" />
                   </div>
-                </div>
+                </RevealItem>
               ))}
-            </div>
+            </RevealGroup>
           </div>
         </section>
         {/* FAQ SECTION                                                  */}
         {/* ------------------------------------------------------------ */}
         <section className="py-[100px] bg-white">
           <div className="max-w-[1000px] mx-auto px-6">
-            <h2 className="text-[40px] md:text-[48px] font-bold tracking-tight mb-[48px] text-center">Frequently Asked Questions</h2>
+            <Reveal>
+              <h2 className="text-[40px] md:text-[48px] font-bold tracking-tight mb-[48px] text-center">Frequently Asked Questions</h2>
+            </Reveal>
 
-            <div className="space-y-4">
+            <RevealGroup className="space-y-4">
               {faqs.map((faq, index) => (
-                <div
+                <RevealItem
                   key={index}
                   className="border-b border-zinc-200 pb-4"
                 >
                   <button
                     onClick={() => setOpenFaq(openFaq === index ? null : index)}
+                    aria-expanded={openFaq === index}
                     className="w-full flex items-center justify-between py-4 text-left hover:text-zinc-600 transition-colors group"
                   >
                     <span className="text-[20px] md:text-[24px] font-medium tracking-tight">
@@ -249,17 +262,25 @@ export default function LandingPage() {
                     />
                   </button>
 
-                  <div
-                    className={`overflow-hidden transition-all duration-300 ease-in-out ${openFaq === index ? 'max-h-[200px] opacity-100 mb-4' : 'max-h-0 opacity-0'
-                      }`}
-                  >
-                    <p className="text-[18px] text-zinc-600 leading-relaxed">
-                      {faq.answer}
-                    </p>
-                  </div>
-                </div>
+                  <AnimatePresence initial={false}>
+                    {openFaq === index && (
+                      <motion.div
+                        key="answer"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <p className="text-[18px] text-zinc-600 leading-relaxed pb-4">
+                          {faq.answer}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </RevealItem>
               ))}
-            </div>
+            </RevealGroup>
           </div>
         </section>
       </main>
@@ -270,8 +291,8 @@ export default function LandingPage() {
       <footer className="bg-black text-white pt-[80px] pb-[48px]">
         <div className="max-w-[1300px] mx-auto px-6 lg:px-16">
           <div className="mb-[64px]">
-            <Link href="/" className="text-[28px] font-normal tracking-tighter hover:text-zinc-300 transition-colors">
-              safari
+            <Link href="/" aria-label="Safari home" className="inline-flex">
+              <Logo tone="light" size={36} textSize={30} />
             </Link>
           </div>
 

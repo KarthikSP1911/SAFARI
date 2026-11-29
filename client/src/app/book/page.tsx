@@ -471,7 +471,7 @@ function FareBreakdown({
         })}
       </div>
       <p className="mt-3 text-[10px] text-slate-400 font-medium">
-        Base fare ₹{explanation.baseValue.toFixed(0)} adjusted by the factors above · powered by Safari&apos;s fare prediction model
+        Base fare ₹{explanation.baseValue.toFixed(0)} adjusted by the factors above · powered by Safari’s fare prediction model
       </p>
     </motion.div>
   );
